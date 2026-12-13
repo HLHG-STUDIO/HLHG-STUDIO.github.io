@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Half Life Half Game · 一半人生 一半游戏</title>
+<meta name="description" content="HLHG 是一个 AI 原生的小型独立游戏工作室。先做大家愿意玩的好玩游戏，商业化以后再说。">
+<meta property="og:title" content="Half Life Half Game · 一半人生 一半游戏">
+<meta property="og:description" content="AI 原生的小型独立游戏工作室。好玩第一，商业化以后再说。">
+<meta property="og:image" content="https://hlhg-studio.github.io/og.png">
+<link rel="icon" href="logo.png">
+<style>
+  :root { --ink:#0b0b0b; --paper:#f7f5f0; --mute:#6b6b6b; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif; color:var(--ink); background:var(--paper); line-height:1.75; }
+  a { color:inherit; }
+  .lang { position:fixed; top:16px; right:16px; z-index:10; display:flex; border:1.5px solid var(--ink); border-radius:999px; overflow:hidden; background:var(--paper); box-shadow:0 0 0 3px var(--paper); }
+  .lang button { border:0; background:none; padding:6px 14px; font:inherit; font-size:14px; cursor:pointer; color:var(--ink); }
+  .lang button[aria-pressed="true"] { background:var(--ink); color:var(--paper); }
+  [data-lang="en"] .zh, [data-lang="zh"] .en { display:none; }
+
+  .hero { min-height:72vh; display:grid; grid-template-columns:1fr 1fr; }
+  .hero .half { display:flex; flex-direction:column; justify-content:center; padding:10vh 6vw; }
+  .hero .life { background:var(--paper); align-items:flex-end; text-align:right; padding-right:calc(4vw + clamp(60px,8vw,100px)); }
+  .hero .game { background:var(--ink); color:var(--paper); align-items:flex-start; padding-left:calc(4vw + clamp(60px,8vw,100px)); }
+  .hero .big { white-space:nowrap; font-size:clamp(36px,5.4vw,84px); font-weight:800; letter-spacing:.04em; line-height:1.1; }
+  .hero .small { margin-top:12px; font-size:clamp(14px,1.6vw,20px); letter-spacing:.2em; text-transform:uppercase; opacity:.7; }
+  .logo-wrap { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:clamp(110px,14vw,180px); aspect-ratio:1; border-radius:50%; overflow:hidden; box-shadow:0 0 0 6px var(--paper),0 0 0 8px var(--ink); }
+  .logo-wrap img { width:100%; height:100%; display:block; }
+  header { position:relative; }
+
+  main { max-width:860px; margin:0 auto; padding:72px 24px 40px; }
+  .tagline { text-align:center; font-size:clamp(18px,2.4vw,24px); margin-bottom:72px; }
+  section { margin-bottom:64px; }
+  h2 { font-size:28px; margin-bottom:20px; display:flex; align-items:center; gap:12px; }
+  h2::before { content:""; width:22px; height:22px; border-radius:50%; background:linear-gradient(90deg,var(--paper) 50%,var(--ink) 50%); border:2px solid var(--ink); flex:none; }
+  p + p { margin-top:12px; }
+  .cards { display:grid; grid-template-columns:repeat(2,1fr); gap:16px; }
+  .card { border:1.5px solid var(--ink); border-radius:14px; padding:20px; background:#fff; }
+  .card h3 { font-size:18px; margin-bottom:6px; }
+  .card p { color:#333; font-size:15px; }
+  .game-card { background:var(--ink); color:var(--paper); border-radius:18px; padding:32px; }
+  .game-card h3 { font-size:30px; margin-bottom:4px; }
+  .game-card .meta { opacity:.65; font-size:14px; margin-bottom:16px; letter-spacing:.05em; }
+  .badge { display:inline-block; margin-top:18px; border:1px solid var(--paper); border-radius:999px; padding:2px 12px; font-size:13px; }
+  ol.steps { padding-left:1.4em; }
+  ol.steps li + li { margin-top:8px; }
+  footer { text-align:center; color:var(--mute); font-size:14px; padding:40px 24px 56px; border-top:1px solid #ddd; }
+
+  @media (max-width:640px){
+    .hero { grid-template-columns:1fr; min-height:auto; }
+    .hero .half, .hero .life, .hero .game { padding:72px 24px; align-items:center; text-align:center; }
+    .logo-wrap { top:50%; }
+    .cards { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body data-lang="zh">
+<div class="lang" role="group" aria-label="Language">
+  <button type="button" data-set="zh" aria-pressed="true">中文</button>
+  <button type="button" data-set="en" aria-pressed="false">EN</button>
+</div>
+
+<header class="hero">
+  <div class="half life">
+    <div class="big zh">一半人生</div><div class="big en">Half Life</div>
+    <div class="small zh">Half Life</div><div class="small en">一半人生</div>
+  </div>
+  <div class="half game">
+    <div class="big zh">一半游戏</div><div class="big en">Half Game</div>
+    <div class="small zh">Half Game</div><div class="small en">一半游戏</div>
+  </div>
+  <div class="logo-wrap"><img src="logo.png" alt="HLHG 标志"></div>
+</header>
+
+<main>
+  <p class="tagline zh">Half Life Half Game（HLHG）是一个 AI 原生的小型独立游戏工作室。<br>我们想做的，是大家真正愿意玩的游戏。</p>
+  <p class="tagline en">Half Life Half Game (HLHG) is a small, AI-native indie game studio.<br>We want to make games people actually want to play.</p>
+
+  <section>
+    <h2><span class="zh">我们相信</span><span class="en">What we believe</span></h2>
+    <div class="cards">
+      <div class="card">
+        <h3 class="zh">好玩第一</h3><h3 class="en">Fun first</h3>
+        <p class="zh">每个项目的首要目标，都是做出让人想一直玩下去的游戏。</p>
+        <p class="en">Every project starts with one goal: a game people want to keep playing.</p>
+      </div>
+      <div class="card">
+        <h3 class="zh">商业化以后再说</h3><h3 class="en">Business later</h3>
+        <p class="zh">在游戏真正有人喜欢之前，我们不做以变现为目的的设计。</p>
+        <p class="en">Until players truly love a game, we don't design for monetization.</p>
+      </div>
+      <div class="card">
+        <h3 class="zh">AI 原生</h3><h3 class="en">AI-native</h3>
+        <p class="zh">每位成员都用 AI 工具，把想法快速变成可以玩的东西。</p>
+        <p class="en">Everyone works with AI tools to turn ideas into something playable, fast.</p>
+      </div>
+      <div class="card">
+        <h3 class="zh">小步快跑</h3><h3 class="en">Small steps</h3>
+        <p class="zh">小团队，小改动，快速试玩，好玩就继续，不好玩就换方向。</p>
+        <p class="en">Small team, small changes, quick playtests. Keep what's fun, drop what isn't.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="zh">正在做</span><span class="en">Now making</span></h2>
+    <div class="game-card">
+      <h3>《一念成神》</h3>
+      <div class="meta zh">绿洲启元 · 单人 PVE · 开发中</div>
+      <div class="meta en">Oasis (绿洲启元) · Single-player PVE · In development</div>
+      <p class="zh">在这款游戏里，你养成的不是角色，而是手中的魔法。同一招法术会一步步进化，从只能击中一个目标，到一击打穿一整排；再把不同的法术组合起来，和场景互动，为自己开出一条路。</p>
+      <p class="en">Here you don't level up a character, you level up your magic. A single spell evolves from hitting one target to piercing a whole row, and combining spells with the world around you opens the way forward.</p>
+      <span class="badge zh">首个可玩版本制作中</span>
+      <span class="badge en">First playable in progress</span>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="zh">如何加入</span><span class="en">Join us</span></h2>
+    <p class="zh">工作室目前采用<strong>成员推荐制</strong>，暂不接受公开申请。如果你想一起做游戏：</p>
+    <p class="en">We currently grow by <strong>member referral</strong> and don't take open applications. If you'd like to make games with us:</p>
+    <ol class="steps zh">
+      <li>联系一位你认识的工作室成员，或直接联系发起人，聊聊你想做什么。</li>
+      <li>由成员向发起人推荐你。</li>
+      <li>发起人同意后，会邀请你加入工作室。</li>
+    </ol>
+    <ol class="steps en">
+      <li>Reach out to a studio member you know, or to the founder, and tell us what you'd like to work on.</li>
+      <li>A member refers you to the founder.</li>
+      <li>Once the founder agrees, you'll get an invitation to join.</li>
+    </ol>
+    <p class="zh">不限地区和设备，只要你喜欢游戏、愿意用 AI 工具动手做。</p>
+    <p class="en">Anywhere in the world, any device. All you need is a love of games and a willingness to build with AI tools.</p>
+  </section>
+</main>
+
+<footer>
+  <div>Half Life Half Game · 一半人生 一半游戏</div>
+  <div><a href="https://github.com/HLHG-STUDIO">github.com/HLHG-STUDIO</a></div>
+  <div>© 2026 HLHG</div>
+</footer>
+
+<script>
+  const btns = document.querySelectorAll('.lang button');
+  function setLang(l){
+    document.body.dataset.lang = l;
+    document.documentElement.lang = l === 'en' ? 'en' : 'zh-CN';
+    btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.set === l));
+    try { localStorage.setItem('hlhg-lang', l); } catch(e){}
+  }
+  btns.forEach(b => b.addEventListener('click', () => setLang(b.dataset.set)));
+  let saved = null; try { saved = localStorage.getItem('hlhg-lang'); } catch(e){}
+  setLang(saved === 'en' || saved === 'zh' ? saved : 'zh');
+</script>
+</body>
+</html>
