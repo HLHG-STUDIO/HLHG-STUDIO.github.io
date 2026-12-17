@@ -19,7 +19,7 @@
   .lang button[aria-pressed="true"] { background:var(--ink); color:var(--paper); }
   [data-lang="en"] .zh, [data-lang="zh"] .en { display:none; }
 
-  .hero { min-height:72vh; display:grid; grid-template-columns:1fr 1fr; }
+  .hero { min-height:max(72vh,410px); display:grid; grid-template-columns:1fr 1fr; }
   .hero .half { display:flex; flex-direction:column; justify-content:center; padding:10vh 6vw; }
   .hero .life { background:var(--paper); align-items:flex-end; text-align:right; padding-right:calc(4vw + clamp(60px,8vw,100px)); }
   .hero .game { background:var(--ink); color:var(--paper); align-items:flex-start; padding-left:calc(4vw + clamp(60px,8vw,100px)); }
@@ -28,6 +28,11 @@
   .logo-wrap { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:clamp(110px,14vw,180px); aspect-ratio:1; border-radius:50%; overflow:hidden; box-shadow:0 0 0 6px var(--paper),0 0 0 8px var(--ink); }
   .logo-wrap img { width:100%; height:100%; display:block; }
   header { position:relative; }
+  .play { display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:48px; padding:10px 22px; background:#ffdb79; color:var(--ink); border-radius:99px; text-decoration:none; font-size:16px; font-weight:700; line-height:1.4; }
+  .play::before { content:""; border:7px solid transparent; border-left:11px solid; border-right:0; }
+  .play:hover { background:#ffe9ad; }
+  .play:focus-visible { outline:3px solid #238ae6; outline-offset:5px; }
+  .hero .play { position:absolute; bottom:clamp(28px,7vh,72px); left:50%; transform:translateX(-50%); border:2px solid var(--ink); box-shadow:0 0 0 3px var(--paper); white-space:nowrap; }
 
   main { max-width:860px; margin:0 auto; padding:72px 24px 40px; }
   .tagline { text-align:center; font-size:clamp(18px,2.4vw,24px); margin-bottom:72px; }
@@ -42,15 +47,27 @@
   .game-card { background:var(--ink); color:var(--paper); border-radius:18px; padding:32px; }
   .game-card h3 { font-size:30px; margin-bottom:4px; }
   .game-card .meta { opacity:.65; font-size:14px; margin-bottom:16px; letter-spacing:.05em; }
+  .farm { position:relative; display:grid; grid-template-columns:1.15fr 1fr; padding:0; overflow:hidden; margin-bottom:20px; }
+  .farm .intro { padding:32px; }
+  .farm img { width:100%; height:100%; min-width:0; object-fit:cover; object-position:78% center; }
+  .farm .play { margin-top:22px; }
+  .farm .play::after { content:""; position:absolute; inset:0; }
+  .farm h3 { font-size:clamp(22px,3.45vw,30px); line-height:1.45; }
   .badge { display:inline-block; margin-top:18px; border:1px solid var(--paper); border-radius:999px; padding:2px 12px; font-size:13px; }
   ol.steps { padding-left:1.4em; }
   ol.steps li + li { margin-top:8px; }
   footer { text-align:center; color:var(--mute); font-size:14px; padding:40px 24px 56px; border-top:1px solid #ddd; }
 
+  @media (max-width:720px){
+    .farm { grid-template-columns:1fr; }
+    .farm .intro { padding:24px; }
+    .farm img { grid-row:1; height:auto; aspect-ratio:16/9; }
+  }
   @media (max-width:640px){
     .hero { grid-template-columns:1fr; min-height:auto; }
     .hero .half, .hero .life, .hero .game { padding:72px 24px; align-items:center; text-align:center; }
     .logo-wrap { top:50%; }
+    .hero .play { bottom:0; transform:translate(-50%,50%); font-size:14px; padding:10px 16px; }
     .cards { grid-template-columns:1fr; }
   }
 </style>
@@ -71,6 +88,10 @@
     <div class="small zh">Half Game</div><div class="small en">一半游戏</div>
   </div>
   <div class="logo-wrap"><img src="logo.png" alt="HLHG 标志"></div>
+  <a class="play" href="farm/">
+    <span class="zh">在线试玩《一半农场一半 AI》</span>
+    <span class="en">Play Half Farm Half AI (Chinese)</span>
+  </a>
 </header>
 
 <main>
@@ -105,6 +126,20 @@
 
   <section>
     <h2><span class="zh">正在做</span><span class="en">Now making</span></h2>
+    <article class="game-card farm">
+      <div class="intro">
+        <h3 class="zh">《一半农场一半 AI》</h3>
+        <h3 class="en">Half Farm Half AI</h3>
+        <div class="meta zh">3D 种田模拟 · 推荐电脑键鼠</div>
+        <div class="meta en">3D farming sim · Chinese · Desktop</div>
+        <p class="zh">「每天只浇作物，跳过空地。」在游戏里的手机上给 AI 助手小芽发条消息，再去工坊电脑前，看看它打算把洒水器装在哪儿。</p>
+        <p class="en">“Water the crops every morning. Skip empty plots.” Text Xiaoya, your AI helper, on your in-game phone. Check the sprinkler plan on the workshop PC before you approve it.</p>
+        <a class="play" href="farm/">
+          <span class="zh">在线试玩</span><span class="en">Play in browser</span>
+        </a>
+      </div>
+      <img src="farm/cover.jpg" width="1280" height="800" loading="lazy" alt="">
+    </article>
     <div class="game-card">
       <h3>《一念成神》</h3>
       <div class="meta zh">绿洲启元 · 单人 PVE · 开发中</div>
