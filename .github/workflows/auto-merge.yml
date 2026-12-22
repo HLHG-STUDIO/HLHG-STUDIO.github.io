@@ -3,7 +3,8 @@ name: 自动合并
 # 打开 PR 后立即合并。只读取 PR 信息，不检出或执行 PR 内容。
 # 本仓库是公开的：只用自带令牌和 GitHub 托管运行器，不要在这里添加密钥或自托管运行器。
 on:
-  pull_request_target:
+  # GitHub 默认禁止公开仓库使用 pull_request_target。这里只处理同仓分支，pull_request 已够用。
+  pull_request:
     branches: [main]
     types: [opened, synchronize, ready_for_review, reopened, unlabeled]
 
