@@ -1,0 +1,53 @@
+name: 自动合并
+
+# 打开 PR 后立即合并。只读取 PR 信息，不检出或执行 PR 内容。
+# 本仓库是公开的：只用自带令牌和 GitHub 托管运行器，不要在这里添加密钥或自托管运行器。
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, ready_for_review, reopened, unlabeled]
+
+permissions: {}
+
+concurrency:
+  group: auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >-
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: read
+      pages: write
+    steps:
+      - name: 核对并合并
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          path="repos/$GITHUB_REPOSITORY/pulls/$PR"
+          stop() { echo "::notice::未自动合并：$1"; exit 0; }
+
+          for _ in 1 2 3 4 5 6; do
+            pr=$(gh api "$path")
+            [ "$(jq -r .mergeable <<< "$pr")" = null ] || break
+            sleep 5  # 刚打开的 PR 需要几秒钟计算能否合并
+          done
+          jq -e --arg sha "$SHA" '.state == "open" and .draft == false and .base.ref == "main" and .head.sha == $sha' \
+            <<< "$pr" >/dev/null || stop "PR 已关闭、转为草稿或有新提交"
+          jq -e 'all(.labels[]; .name != "暂缓合并")' <<< "$pr" >/dev/null || stop "已加「暂缓合并」标签"
+          jq -e '.mergeable == true' <<< "$pr" >/dev/null || stop "有冲突或暂时无法合并"
+
+          files=$(gh api --paginate "$path/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
+          if grep -q '^\.github/' <<< "$files"; then stop "改动了 .github/，需要手动合并"; fi
+
+          gh api -X PUT "$path/merge" -f sha="$SHA" -f merge_method=squash | jq -e '.merged == true'
+          # 自带令牌的合并不会触发网站发布，需要主动请求一次。
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --jq .status
