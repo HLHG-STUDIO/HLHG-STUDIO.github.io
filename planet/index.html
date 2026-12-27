@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>算力花星球 · 在线试玩 | HLHG</title>
+<link rel="icon" href="../logo.png">
+<meta name="description" content="从一朵花开始，把一颗荒星种满算力花。3D 增量加经营，浏览器直接玩。">
+<meta property="og:title" content="算力花星球 · 在线试玩">
+<meta property="og:description" content="从一朵花开始，把一颗荒星种满算力花。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://hlhg-studio.github.io/planet/">
+<meta property="og:image" content="https://hlhg-studio.github.io/planet/cover.jpg">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{color-scheme:light;--ink:#12383d;--soft:#4c6b6e;--paper:#fff;--tint:#e3f3ee;--coral:#ff6f61;--sun:#ffc93c;--leaf:#2f9e62}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;color:var(--ink);font:16px/1.45 "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;background:radial-gradient(120% 90% at 50% 100%,#3f9c93 0,#1c6169 45%,#0e3a45 100%);user-select:none;-webkit-user-select:none}
+h1,h2,.big{font-family:"ZCOOL KuaiLe","PingFang SC","Microsoft YaHei",sans-serif;font-weight:400;line-height:1.1;margin:0}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;border-radius:14px}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button:disabled{cursor:default}
+[hidden]{display:none!important}
+svg{display:block;flex:none}
+#top{position:fixed;left:16px;right:16px;top:14px;display:flex;gap:12px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+#purse{color:#fff;text-shadow:0 1px 6px #0b2f38;display:grid;gap:2px}
+#purse div{display:flex;align-items:center;gap:8px}
+#purse .big{font-size:34px;font-variant-numeric:tabular-nums}
+#purse small{font-size:14px}
+#goal{pointer-events:auto;background:var(--paper);border-radius:18px;padding:10px 16px;max-width:430px;text-align:left;display:flex;gap:10px;align-items:center;box-shadow:0 4px 0 #0b2f3855}
+#goal b{font-weight:600}
+#goal.new{animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.06)}}
+#side{position:fixed;right:16px;top:50%;transform:translateY(-50%);display:grid;gap:10px}
+#side button{width:72px;height:68px;background:var(--paper);display:grid;place-items:center;align-content:center;gap:2px;font-size:14px;box-shadow:0 4px 0 #0b2f3855;position:relative}
+#side button.on{background:var(--sun)}
+#side i{position:absolute;right:-4px;top:-4px;width:16px;height:16px;border-radius:50%;background:var(--coral);border:3px solid #fff}
+#tray{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;max-width:calc(100vw - 24px)}
+#tray button{background:var(--paper);padding:8px 12px 6px;min-width:76px;display:grid;justify-items:center;gap:1px;font-size:14px;box-shadow:0 4px 0 #0b2f3855}
+#tray button.on{background:var(--sun);transform:translateY(-6px)}
+#tray small{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+#tray .on small{color:var(--ink)}
+#tip{position:fixed;left:0;top:0;pointer-events:none;background:var(--ink);color:#fff;border-radius:10px;padding:6px 10px;font-size:14px;max-width:240px;z-index:3}
+#tip b{color:#9ff0b8;font-weight:600}#tip b.bad{color:#ffb3a8}
+#toast{position:fixed;left:50%;bottom:122px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:10px 16px;max-width:min(440px,calc(100vw - 32px));text-align:center;transition:opacity .3s;pointer-events:none;width:max-content}
+#panel{position:fixed;right:102px;top:50%;transform:translateY(-50%);width:350px;max-height:calc(100% - 150px);overflow:auto;background:var(--paper);border-radius:22px;padding:18px;box-shadow:0 6px 0 #0b2f3855;z-index:2;user-select:text;overscroll-behavior:contain}
+#panel header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+#panel h2{font-size:26px}
+#panel p{margin:0 0 12px;color:var(--soft);font-size:15px}
+#panel .x{width:44px;font-size:22px;background:var(--tint)}
+.row{padding:12px 0;border-top:2px solid var(--tint);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.row b{font-weight:600}.row small{grid-column:1/-1;font-size:14px;color:var(--soft)}
+.row.lock{opacity:.6}
+.buy{background:var(--leaf);color:#fff;padding:0 14px;min-width:92px;position:relative;overflow:hidden;font-variant-numeric:tabular-nums}
+.buy:disabled{background:#cfdedb;color:var(--ink)}
+.buy s{position:absolute;inset:0 auto 0 0;background:#93d3ae;text-decoration:none}.buy span{position:relative}
+.done{color:var(--leaf);font-weight:600}
+.sell{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.sell button{background:var(--sun);padding:6px 4px;font-variant-numeric:tabular-nums;line-height:1.25}
+.sell button:disabled{background:#e4eae8;color:var(--soft)}
+.step{display:flex;align-items:center;gap:6px}.step button{width:44px;background:var(--tint);font-size:22px;line-height:1}
+.step .big{width:32px;text-align:center;font-size:24px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
+.alert{color:#c33a2c!important;font-weight:600}
+.plain{background:var(--tint);width:100%;margin-top:8px}
+#cover{position:fixed;inset:0;display:grid;align-content:end;justify-items:center;padding:0 24px 9vh;text-align:center;color:#fff;z-index:5;background:linear-gradient(transparent 45%,#0b2f38d9 80%)}
+#cover h1{font-size:clamp(40px,8vw,68px);text-shadow:0 3px 0 #0b2f38}
+#cover p{max-width:32em;margin:10px 0 18px;font-size:17px}
+#cover div{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#cover button{background:var(--sun);color:var(--ink);padding:12px 30px;font-size:19px;box-shadow:0 5px 0 #0b2f38}
+#cover button.alt{background:#fff}
+.float{position:fixed;left:0;top:0;pointer-events:none;color:#fff3b0;font-size:20px;text-shadow:0 1px 4px #0b2f38,0 0 2px #0b2f38;font-family:"ZCOOL KuaiLe",sans-serif}
+@media(max-width:700px){
+ #top{flex-direction:column;gap:6px;top:10px;left:12px;right:12px}
+ #purse{display:flex;flex-wrap:wrap;gap:2px 14px;order:2}#purse .big{font-size:26px}
+ #goal{max-width:none;width:100%;padding:8px 14px;font-size:15px}
+ #toast{top:96px;bottom:auto}
+ #side{right:10px;top:auto;bottom:112px;transform:none}
+ #side button{width:58px;height:56px;font-size:13px}#side svg{width:22px}
+ #tray{gap:6px}#tray button{padding:7px 6px 5px;min-width:58px;font-size:13px}
+ #panel{right:10px;left:10px;top:auto;bottom:10px;transform:none;width:auto;max-height:62%}
+}
+@media(prefers-reduced-motion:reduce){#goal.new{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="算力花星球"></canvas>
+<div id="hud" hidden>
+  <div id="top">
+    <div id="purse">
+      <div title="算力"><svg width="28" height="28" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12" fill="#ffe27a"/><path d="M16 4 8 16h5l-1 8 8-12h-5z" fill="#12383d"/></svg><span class="big" id="nC">0</span><small id="nR"></small></div>
+      <div id="mWrap" hidden title="钱"><svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#ffb03a"/><circle cx="11" cy="11" r="6.5" fill="none" stroke="#8a4b00" stroke-width="2"/></svg><span id="nM">0</span></div>
+      <div title="星球种满了多少"><svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8" fill="none" stroke="#ffffff55" stroke-width="5"/><circle id="arc" cx="11" cy="11" r="8" fill="none" stroke="#8ff0a8" stroke-width="5" stroke-dasharray="0 60" transform="rotate(-90 11 11)"/></svg><span id="nP">0%</span></div>
+    </div>
+    <button id="goal" title="点一下看看在哪"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M5 2v18" stroke="#12383d" stroke-width="2.5" stroke-linecap="round"/><path d="M6 3h12l-4 4 4 4H6z" fill="#ff6f61"/></svg><span id="goalT"></span></button>
+  </div>
+  <nav id="side"></nav>
+  <div id="tray"></div>
+</div>
+<section id="panel" hidden></section>
+<div id="tip" hidden></div>
+<div id="toast" role="status" style="opacity:0"></div>
+<div id="cover">
+  <h1 id="cvT">算力花星球</h1>
+  <p id="cvP">这颗荒星什么也没有。从一朵花开始，把它种满。</p>
+  <div id="cvB"><p>正在加载星球</p></div>
+</div>
+<script src="three.min.js"></script>
+<script src="sim.js"></script>
+<script src="view.js"></script>
+</body>
+</html>
