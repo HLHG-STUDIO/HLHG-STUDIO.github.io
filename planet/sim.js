@@ -68,7 +68,7 @@
     { id: 'pollen', name: '花会自己交算力', cost: 220000, text: '算力顺着根网流回来，不用再收。', need: 'plan', plant: 'flower' },
   ];
   const SHOP = [
-    { id: 'bot', name: '一台小芽', text: '收算力、种花、搬石头，由你分工。', cost: s => Math.round(80 * Math.pow(1.75, s.bots.length) / 5) * 5, max: 14, have: s => s.bots.length },
+    { id: 'bot', name: '一台小芽', text: '收算力、种花、搬石头，由你分工。', cost: s => Math.round(80 * Math.pow(1.75, Math.max(0, s.bots.length - 1)) / 5) * 5, max: 14, have: s => s.bots.length },
     { id: 'shoes', name: '跑鞋', text: '你走得更快，收得更远。', cost: s => [400, 9000][s.shoes], max: 2, have: s => s.shoes },
     { id: 'dock', name: '充电底座', text: '所有小芽动作更快。', cost: s => [3000, 40000][s.dock], max: 2, have: s => s.dock },
   ];
@@ -104,7 +104,11 @@
       this.flag = -1; this.ship = { here: true, t: 0 }; this.time = 0; this.goal = 0; this.won = false;
       this.stat = { planted: 0, collected: 0, sold: 0, thawed: 0 };
       this.ev = []; this.spreadT = 0; this.total = n - 2 - GIANTS.length;
-      if (save) this.load(save);
+      if (save && save.fromField) { // 开头种好的两块地，变成星球上的两格
+        const o = save.fromField; for (const i of o.plots) { this.sp[i] = 'flower'; this.age[i] = 1; }
+        this.compute = 20 + o.compute; this.time = o.time; this.stat.planted = 2; this.hero.p = o.hp.slice();
+        this.bots.push({ p: o.bp.slice(), f: [0, 0, 1], job: 'collect', goal: -1, act: 0 });
+      } else if (save) this.load(save);
       this.recalc();
     }
     emit(t, i, x) { this.ev.push({ t, i, x }); if (this.ev.length > 300) this.ev.shift(); }
@@ -358,13 +362,13 @@
   }
 
   const GOALS = [
-    { text: '点旁边的空地，种下 3 朵算力花', ok: s => s.stat.planted >= 3, at: () => tiles[START].nb[1] },
+    { text: '现在一格就是一整块地。点旁边的空地，再种一块', ok: s => s.covered >= 3, at: s => tiles[START].nb.find(i => s.open(i) && !s.sp[i]) },
     { text: '花上冒出光球就是算力，走近就能收', ok: s => s.stat.collected >= 12 },
-    { text: '用算力接着种，种到 10 朵', ok: s => s.flowers >= 10 },
+    { text: '用算力接着种，种到 10 块地', ok: s => s.flowers >= 10 },
     { text: '挤在一起的花会热得发蔫，去实验室研究冷却花', ok: s => s.done.cool, at: () => LAB, open: 'lab' },
     { text: '把冷却花种在发蔫的花旁边', ok: s => s.sp.includes('cool') },
-    { text: '把算力卖给公司的飞船，买一台小芽', ok: s => s.bots.length >= 1, at: () => SHIP, open: 'ship' },
-    { text: '再买一台，一台收算力，一台种花', ok: s => s.bots.length >= 2, at: () => SHIP, open: 'ship' },
+    { text: '把算力卖给公司的飞船，给小芽找个伴', ok: s => s.bots.length >= 2, at: () => SHIP, open: 'ship' },
+    { text: '再买一台，让小芽们分头收算力、种花', ok: s => s.bots.length >= 3, at: () => SHIP, open: 'ship' },
     { text: '远处有朵沉睡的巨花，把它身边一圈种上，叫醒它', ok: s => s.awake.some(x => x), at: () => GIANTS[0] },
     { text: '研究“花会自己长”，再插旗告诉花往哪边长', ok: s => s.done.spread && s.flag >= 0, at: s => s.done.spread ? -1 : LAB, open: 'lab' },
     { text: '研究蓄水瓜，把花种进沙漠', ok: s => s.sp.some((x, i) => x === 'flower' && s.ter[i] === 'desert'), at: s => s.done.melon ? GIANTS[1] : LAB },
