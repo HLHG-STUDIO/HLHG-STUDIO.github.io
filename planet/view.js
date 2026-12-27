@@ -2,10 +2,11 @@
 {
 const P = Planet, { tiles, v, R, SPECIES, RESEARCH, SHOP, JOBS, GOALS, LAB, SHIP, GIANTS, START } = P;
 const $ = id => document.getElementById(id);
-const KEY = 'planet-proto-1';
+const KEY = 'planet-proto-2';
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const T3 = THREE, V = (a, k = 1) => new T3.Vector3(a[0] * k, a[1] * k, a[2] * k);
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const O = Opening, S0 = O.SIZE; let field = null, leave = 0; // field：开头那块地；leave：镜头拉远的进度
 let sim = new P.Sim(), playing = false, tool = 'flower', speed = 1, sound = true;
 
 // ---------- 小工具：把几块形状拼成一个带颜色的形状 ----------
@@ -48,15 +49,18 @@ scene.add(new T3.Mesh(new T3.SphereGeometry(R * 1.1, 48, 32), new T3.ShaderMater
 })));
 
 // ---------- 地面 ----------
-const high = tiles.map((t, i) => R + (sim.fixed[i] ? .05 : ((i * 7919) % 100) / 100 * .13 + (sim.ter[i] === 'ice' ? .1 : 0)));
+const high = tiles.map((t, i) => R + (P.ang(t.p, tiles[START].p) < .35 ? .06 : sim.fixed[i] ? .05 : ((i * 7919) % 100) / 100 * .13 + (sim.ter[i] === 'ice' ? .1 : 0)));
+const faces = [];
 const span = [], gpos = [], gnor = [];
 tiles.forEach((t, i) => {
   const from = gpos.length / 3, c = t.corners.map(x => v.norm(v.add(v.mul(x, .955), t.p, .045))), n = c.length;
   const put = (a, b, d) => { const e = v.norm(v.cross(v.add(b, a, -1), v.add(d, a, -1))); for (const q of [a, b, d]) { gpos.push(...q); gnor.push(...e); } };
   const rim = c.map(x => v.mul(x, high[i] - .05)), top = c.map(x => v.mul(v.norm(v.add(v.mul(x, .93), t.p, .07)), high[i])), low = c.map(x => v.mul(x, R - .4)), mid = v.mul(t.p, high[i]);
+  faces.push(top.map((a, k) => { const m = v.norm(v.cross(v.add(a, mid, -1), v.add(top[(k + 1) % n], mid, -1))); return [m, v.dot(m, mid)]; }));
   for (let k = 0; k < n; k++) { const l = (k + 1) % n; put(mid, top[k], top[l]); put(top[k], rim[k], rim[l]); put(top[k], rim[l], top[l]); put(rim[k], low[k], low[l]); put(rim[k], low[l], rim[l]); }
   span.push([from, gpos.length / 3]);
 });
+const surf = p => { let h = 99; for (const [m, d] of faces[P.nearest(p)]) h = Math.min(h, d / v.dot(m, p)); return h; }; // 脚下的真实高度
 const ground = new T3.BufferGeometry(), gcol = new T3.Float32BufferAttribute(new Float32Array(gpos.length), 3);
 ground.setAttribute('position', new T3.Float32BufferAttribute(gpos, 3)); ground.setAttribute('normal', new T3.Float32BufferAttribute(gnor, 3)); ground.setAttribute('color', gcol);
 const land = new T3.Mesh(ground, paintMat); land.receiveShadow = true; scene.add(land);
@@ -173,7 +177,9 @@ function person() { // 草帽、双辫、红围巾、蓝背带裤
     [ball, '#ffd9bd', M(0, 1.02, 0, .27, .25, .25)], [ball, '#7a4a2f', M(0, 1.06, -.05, .29, .25, .25)], [ball, '#2c2a33', M(.1, 1.0, .235, .032, .05, .02)], [ball, '#2c2a33', M(-.1, 1.0, .235, .032, .05, .02)], [ball, '#ff9c8d', M(.17, .94, .2, .04, .025, .02)], [ball, '#ff9c8d', M(-.17, .94, .2, .04, .025, .02)],
     ...[1, -1].flatMap(s => [0, 1, 2].map(k => [ball, '#7a4a2f', M(s * (.27 + k * .02), .9 - k * .12, -.02, .075 - k * .012)])),
     [tube, '#f0cf83', M(0, 1.2, 0, .5, .035, .5)], [ball, '#f0cf83', M(0, 1.22, 0, .27, .22, .27)], [tube, '#4fa85a', M(0, 1.25, 0, .275, .07, .275)]]);
-  o.add(a, b, body); o.a = a; o.b = b; o.body = body; scene.add(o); return o;
+  o.add(a, b, body); o.a = a; o.b = b; o.body = body;
+  o.tools = { till: solid([[tube, '#b9793f', M(0, .3, 0, .03, .95, .03)], [box, '#8fa3a8', M(0, .76, .12, .2, .05, .26)]]), water: solid([[tube, '#2f9fb0', M(0, .1, .1, .15, .26, .15)], [tube, '#2f9fb0', M(0, .14, .32, .035, .3, .035, 1)]]), sow: solid([[ball, '#d9b07a', M(0, .08, .1, .14, .17, .12)]]) };
+  for (const k in o.tools) { const t = o.tools[k]; t.position.set(.3, .5, .15); t.visible = false; body.add(t); } scene.add(o); return o;
 }
 const JOBC = { collect: '#ffc93c', plant: '#46b86a', clear: '#a08fb0' }, botGeo = {};
 for (const j in JOBC) botGeo[j] = merge([[ball, '#f8fbfa', M(0, .38, 0, .27, .27, .25)], [tube, JOBC[j], M(0, .28, 0, .272, .09, .255)], [tube, '#4c6b6e', M(0, .1, 0, .13, .22, .13, 0, 0, 1.571)], [ball, '#14373c', M(0, .43, .14, .2, .14, .13)], [ball, '#9dffca', M(.075, .45, .255, .03, .045, .02)], [ball, '#9dffca', M(-.075, .45, .255, .03, .045, .02)], [tube, '#3f8f4f', M(0, .7, 0, .025, .18, .025)], [ball, '#5fcf6a', M(.1, .8, 0, .12, .035, .07, 0, 0, .5)], [ball, '#5fcf6a', M(-.1, .8, 0, .12, .035, .07, 0, 0, -.5)]]);
@@ -181,9 +187,9 @@ const hero = person(), bots = [];
 const flag = solid([[tube, '#f7f9f6', M(0, .9, 0, .04, 1.8, .04)], [cone, '#ff6f61', M(.32, 1.55, 0, .26, .6, .06, 0, 0, -1.571)]]); flag.visible = false; scene.add(flag);
 const arrow = new T3.Mesh(merge([[cone, '#ffc93c', M(0, .3, 0, .3, .6, .3, 3.1416)], [tube, '#ffc93c', M(0, .8, 0, .11, .5, .11)]]), new T3.MeshBasicMaterial({ vertexColors: true })); scene.add(arrow);
 function pose(o, p, f, lift = 0) {
-  const i = P.nearest(p), h = high[i]; o.h = o.h ? lerp(o.h, h, .2) : h;
+  const h = surf(p); o.h = o.h ? lerp(o.h, h, .3) : h; o.scale.setScalar(eye.s);
   const up = V(p), z = V(f).addScaledVector(up, -v.dot(f, p)).normalize(), x = new T3.Vector3().crossVectors(up, z);
-  o.position.copy(up).multiplyScalar(o.h + lift);
+  o.position.copy(up).multiplyScalar(o.h + lift * eye.s);
   const q = new T3.Quaternion().setFromRotationMatrix(new T3.Matrix4().makeBasis(x, up, z));
   if (o.set) o.quaternion.slerp(q, .25); else { o.quaternion.copy(q); o.set = 1; }
 }
@@ -202,19 +208,19 @@ const marks = new T3.InstancedMesh(merge([[new T3.TorusGeometry(1, .2, 6, 18), '
 
 // ---------- 光点 ----------
 const sparks = [], sparkM = new T3.InstancedMesh(ball, new T3.MeshBasicMaterial({ color: 0xffffff }), 260); sparkM.frustumCulled = false; scene.add(sparkM); sparkM.setColorAt(0, WHITE);
-function burst(i, n, color, power = 1, toHero = false) {
-  const o = place[i];
+function burst(i, n, color, power = 1, toHero = false) { burstAt(place[i], n, color, power, toHero, 1); }
+function burstAt(o, n, color, power, toHero, k0) {
   for (let k = 0; k < n && sparks.length < 260; k++) {
-    const d = new T3.Vector3(Math.random() - .5, Math.random() * .5, Math.random() - .5).multiplyScalar(2.2 * power).applyQuaternion(o.q).addScaledVector(o.up, 1.6 * power);
-    sparks.push({ p: o.at.clone().addScaledVector(o.up, toHero ? 1.1 : .5), d, up: o.up, t: 0, life: toHero ? .5 : .7 + Math.random() * .4, c: new T3.Color(color), toHero });
+    const d = new T3.Vector3(Math.random() - .5, Math.random() * .5, Math.random() - .5).multiplyScalar(2.2 * power * k0).applyQuaternion(o.q).addScaledVector(o.up, 1.6 * power * k0);
+    sparks.push({ p: o.at.clone().addScaledVector(o.up, (toHero ? 1.1 : .5) * k0), d, k0, up: o.up, t: 0, life: toHero ? .5 : .7 + Math.random() * .4, c: new T3.Color(color), toHero });
   }
 }
 function moveSparks(dt) {
   sparkM.count = 0;
   for (let k = sparks.length - 1; k >= 0; k--) {
     const s = sparks[k]; s.t += dt; if (s.t > s.life) { sparks.splice(k, 1); continue; }
-    if (s.toHero) s.p.lerp(hero.position.clone().addScaledVector(V(sim.hero.p), .7), Math.min(1, dt * 9)); else { s.p.addScaledVector(s.d, dt); s.d.addScaledVector(s.up, -3.5 * dt); }
-    sparkM.setMatrixAt(sparkM.count, mm.compose(s.p, mq.identity(), ms.setScalar(.075 * (1 - s.t / s.life * .7)))); sparkM.setColorAt(sparkM.count++, s.c);
+    if (s.toHero) s.p.lerp(hero.position.clone().addScaledVector(V(sim.hero.p), .7 * eye.s), Math.min(1, dt * 9)); else { s.p.addScaledVector(s.d, dt); s.d.addScaledVector(s.up, -3.5 * dt * s.k0); }
+    sparkM.setMatrixAt(sparkM.count, mm.compose(s.p, mq.identity(), ms.setScalar(.075 * s.k0 * (1 - s.t / s.life * .7)))); sparkM.setColorAt(sparkM.count++, s.c);
   }
   sparkM.instanceMatrix.needsUpdate = true; sparkM.instanceColor.needsUpdate = true;
 }
@@ -229,7 +235,7 @@ function beep(name, f, len = .1, type = 'sine', vol = .06, slide = 1) {
 const tune = (name, notes) => notes.forEach((f, k) => setTimeout(() => beep(name + k, f, .3, 'triangle', .08), k * 110));
 
 // ---------- 镜头 ----------
-const eye = { F: tiles[START].p.slice(), T: [0, 0, -1], z: 1, zw: 1, pitch: .72, free: false, look: null };
+const eye = { F: tiles[START].p.slice(), T: [0, 0, -1], z: 1, zw: 1, s: 1, sw: 1, sunT: null, pitch: .72, free: false, look: null, fz: 1 };
 eye.T = v.norm(v.add(eye.T, eye.F, -v.dot(eye.T, eye.F)));
 function turnTo(p, k = 1) { // 把视线中心挪到 p，前方向跟着平移，过极点也不会乱转
   const a = P.ang(eye.F, p) * k; if (a < 1e-6) return;
@@ -239,21 +245,27 @@ function turnTo(p, k = 1) { // 把视线中心挪到 p，前方向跟着平移�
 }
 const right = () => v.cross(eye.T, eye.F);
 function drag(dx, dy) {
-  if (eye.zw > .35) { eye.free = true; eye.look = null; const s = lerp(.003, .005, eye.zw); turnTo(v.norm(v.add(v.add(eye.F, right(), -dx * s), eye.T, dy * s))); }
+  if (leave) return;
+  if (!field && eye.zw > .35) { eye.free = true; eye.look = null; const s = lerp(.003, .005, eye.zw); turnTo(v.norm(v.add(v.add(eye.F, right(), -dx * s), eye.T, dy * s))); }
   else { eye.T = v.norm(V(eye.T).applyAxisAngle(V(eye.F), -dx * .006).toArray()); eye.pitch = clamp(eye.pitch + dy * .004, .3, 1.35); }
 }
 function camera(dt) {
   const k = 1 - Math.exp(-dt * 7);
   eye.z = lerp(eye.z, eye.zw, 1 - Math.exp(-dt * 5));
+  if (!leave) eye.s = Math.exp(lerp(Math.log(eye.s), Math.log(eye.sw), 1 - Math.exp(-dt * 1.7)));
   if (eye.look) { turnTo(eye.look.p, 1 - Math.exp(-dt * 4)); if ((eye.look.t -= dt) < 0) { eye.zw = eye.look.back; eye.look = null; } }
   else if (!playing && !sim.won) turnTo(v.norm(v.add(eye.F, right(), dt * .12)));
   else if (!eye.free) turnTo(sim.hero.p, k);
-  const z = eye.z, tall = innerWidth < innerHeight, pitch = lerp(eye.pitch, 1.5, Math.pow(z, .8)), dist = lerp(10.5, 40, z * z * .6 + z * .4) * (tall ? lerp(1.15, 1.6, z) : 1);
-  const c = Math.cos(pitch), s = Math.sin(pitch), F = V(eye.F), T = V(eye.T), at = F.clone().multiplyScalar((R + .7) * (1 - z) * (1 - z * .3));
-  cam.position.copy(at).addScaledVector(T, -c * dist).addScaledVector(F, s * dist); cam.up.copy(T).multiplyScalar(s).addScaledVector(F, c); cam.lookAt(at);
+  const S = eye.s, z = eye.z, tall = innerWidth < innerHeight, pitch = lerp(field ? eye.pitch - .14 * clamp((.6 - S) * 3, 0, 1) : eye.pitch, 1.5, Math.pow(z, .8)), dist = lerp(10.5 * S * (field ? eye.fz : 1), 40, z * z * .6 + z * .4) * (tall ? lerp(1.15, 1.6, z) : 1);
+  const c = Math.cos(pitch), s = Math.sin(pitch), F = V(eye.F), T = V(eye.T), at = F.clone().multiplyScalar((R + .06 + .64 * S) * (1 - z) * (1 - z * .3));
+  cam.position.copy(at).addScaledVector(T, -c * dist).addScaledVector(F, s * dist); { const n = clamp(dist * .02, .015, .5); if (Math.abs(cam.near - n) > n * .1) { cam.near = n; cam.updateProjectionMatrix(); } } cam.up.copy(T).multiplyScalar(s).addScaledVector(F, c); cam.lookAt(at);
   hemi.position.copy(F);
-  const w = lerp(11, 15, z); if (Math.abs(sun.shadow.camera.right - w) > .05) { Object.assign(sun.shadow.camera, { left: -w, right: w, top: w, bottom: -w }); sun.shadow.camera.updateProjectionMatrix(); }
-  sun.target.position.copy(F).multiplyScalar(R * (1 - z)); sun.position.copy(sun.target.position).addScaledVector(F, 24).addScaledVector(V(right()), -13).addScaledVector(T, 9);
+  const w = lerp(11 * S * (S < .9 ? 1.5 : 1), 15, z); sun.shadow.bias = -.0006 * Math.min(1, w / 11); sun.shadow.normalBias = .04 * Math.min(1, w / 11); if (Math.abs(sun.shadow.camera.right - w) > .02) { Object.assign(sun.shadow.camera, { left: -w, right: w, top: w, bottom: -w }); sun.shadow.camera.updateProjectionMatrix(); }
+  sun.target.position.copy(F).multiplyScalar(R * (1 - z)); sun.position.copy(sun.target.position).addScaledVector(F, 24).addScaledVector(V(v.cross(sunT(), eye.F)), -13).addScaledVector(V(sunT()), 9);
+}
+function sunT() { // 种地时太阳不跟着镜头转，拉远后再慢慢对上
+  if (!eye.sunT) return eye.T; const k = clamp((eye.s - .4) / .6, 0, 1); if (k >= 1 && !field) return eye.T;
+  const m = v.add(v.mul(eye.sunT, 1 - k), eye.T, k); return v.norm(v.add(m, eye.F, -v.dot(m, eye.F)));
 }
 function resize() { ren.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
@@ -274,16 +286,17 @@ canvas.addEventListener('pointermove', e => {
 const up = e => { const had = ptr.delete(e.pointerId); if (had && !ptr.size && moved <= 7 && e.type === 'pointerup' && playing) click(e.clientX, e.clientY); };
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('pointerleave', () => { mouse = null; });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
-function zoom(d) { eye.zw = clamp(eye.zw + d, 0, 1); if (eye.zw < .12) eye.free = false; }
+function zoom(d) { if (field) { if (!leave) eye.fz = clamp(eye.fz * Math.exp(d * 1.6), .6, 2.4); return; } eye.zw = clamp(eye.zw + d, 0, 1); if (eye.zw < .12) eye.free = false; }
 canvas.addEventListener('wheel', e => { e.preventDefault(); if (playing) zoom(clamp(e.deltaY, -120, 120) * .0011); }, { passive: false });
 addEventListener('keydown', e => {
   if (!playing || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === 'Escape') { openPanel(null); return; }
   if (/^(Key[WASD]|Arrow|Space)/.test(e.code)) { if (e.code === 'Space' && e.target.tagName === 'BUTTON') return; keys[e.code] = 1; e.preventDefault(); if (e.code === 'Space' && !e.repeat) { lastStep = -1; } }
-  const n = +e.key, list = trayList(); if (n && list[n - 1]) setTool(list[n - 1]);
+  const n = +e.key, list = trayList(); if (!field && n && list[n - 1]) setTool(list[n - 1]);
 });
 addEventListener('keyup', e => { delete keys[e.code]; }); addEventListener('blur', () => { for (const k in keys) delete keys[k]; });
 function click(x, y) {
+  if (field) { fieldClick(x, y); return; }
   const i = tileAt(x, y); if (i < 0) { openPanel(null); return; }
   const c = sim.can(i, tool);
   if (c.open) { openPanel(c.open); return; }
@@ -295,9 +308,10 @@ function click(x, y) {
 function walk(dt) {
   let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
   if (f || r) {
-    eye.free = false; eye.look = null; if (eye.zw > .6) eye.zw = .25;
-    const h = sim.hero.p; let d = v.add(v.mul(eye.T, f), right(), r); d = v.norm(v.add(d, h, -v.dot(d, h))); sim.walk(d, dt);
-  } else if (!sim.hero.q.length) sim.hero.walking = false;
+    eye.free = false; eye.look = null; if (!field && eye.zw > .6) eye.zw = .25;
+    const h = (field || sim).hero.p; let d = v.add(v.mul(eye.T, f), right(), r); d = v.norm(v.add(d, h, -v.dot(d, h))); (field || sim).walk(d, dt); if (field) return;
+  } else if (field) { if (!field.hero.q.length) field.hero.walking = false; if (keys.Space && !field.hero.q.length) { const i = nearJob(); if (i >= 0) field.order({ i }); } return; }
+  else if (!sim.hero.q.length) sim.hero.walking = false;
   if (keys.Space) { const i = P.nearest(sim.hero.p); if (i !== lastStep) { const c = sim.can(i, tool); if (c.ok && c.kind !== 'flag') { sim.apply(i, tool); } else if (lastStep === -1 && !c.same) toast(c.why || ''); lastStep = i; } }
 }
 
@@ -322,6 +336,7 @@ function setTool(t) { tool = t; if (t === 'flag') toast('点一个地方插旗�
 $('tray').onclick = e => { const b = e.target.closest('button'); if (b) { setTool(b.dataset.t); canvas.focus({ preventScroll: true }); } };
 $('side').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.p === 'back') { eye.free = false; eye.zw = 0; } else openPanel(panel === b.dataset.p ? null : b.dataset.p); };
 $('goal').onclick = () => {
+  if (field) return;
   const g = GOALS[sim.goal]; if (!g) return; const i = g.at ? g.at(sim) : -1;
   if (i >= 0) { eye.look = { p: tiles[i].p, t: 3, back: eye.look ? eye.look.back : eye.zw }; eye.zw = Math.max(.3, eye.zw); eye.free = false; }
   if (g.open) openPanel(g.open);
@@ -349,7 +364,7 @@ function drawPanel() {
     h = head('小芽的分工', sim.bots.length ? '红字是现在堵住的地方，多派几台过去。' : '还没有小芽。把算力卖给飞船，就能买一台。')
       + (sim.bots.length ? Object.keys(JOBS).map(j => `<div class="row"><b><span class="dot" style="background:${JOBC[j]}"></span>${JOBS[j]}</b><span class="step"><button data-a="job" data-id="${j}" data-d="-1" ${n[j] ? '' : 'disabled'} aria-label="减少">−</button><span class="big">${n[j]}</span><button data-a="job" data-id="${j}" data-d="1" ${n[j] < sim.bots.length ? '' : 'disabled'} aria-label="增加">+</button></span><small class="${b[j] > why[j][1] * (1 + n[j]) ? 'alert' : ''}">${j === 'collect' && sim.done.pollen ? '花会自己交算力，不用收了' : b[j] + ' ' + why[j][0]}</small></div>`).join('') + '<p style="margin-top:8px">种花的小芽会留着大部分算力给你，不会花光。</p>' : '');
   }
-  if (panel === 'menu') h = head('菜单') + `<p>WASD 走路，空格在脚下种，点地块走过去种。<br>拖动转视角，滚轮或双指拉远看整颗星球。<br>点花走过去收，数字键换手里的东西。</p><button class="plain" data-a="sound">声音：${sound ? '开' : '关'}</button><button class="plain" data-a="speed">试玩速度：${speed} 倍</button><button class="plain" data-a="reset">${resetT ? '再点一次，清空重来' : '重新开始'}</button>`;
+  if (panel === 'menu') h = head('菜单') + `<p>${field ? 'WASD 走路，按住空格干身边的活，点土块走过去干。<br>拖动转视角，滚轮拉近拉远。</p><button class="plain" data-a="skip">跳过开头，直接到星球</button><p hidden>' : ''}WASD 走路，空格在脚下种，点地块走过去种。<br>拖动转视角，滚轮或双指拉远看整颗星球。<br>点花走过去收，数字键换手里的东西。</p><button class="plain" data-a="sound">声音：${sound ? '开' : '关'}</button><button class="plain" data-a="speed">试玩速度：${speed} 倍</button><button class="plain" data-a="reset">${resetT ? '再点一次，清空重来' : '重新开始'}</button>`;
   html(el, h);
   el.querySelectorAll('[data-cost]').forEach(b => { const have = b.dataset.a === 'buy' ? sim.money : sim.compute, c = +b.dataset.cost; b.disabled = have < c; b.firstChild.style.width = have < c ? have / c * 100 + '%' : '0'; });
   el.querySelectorAll('[data-sell]').forEach(b => { b.textContent = sim.ship.here ? '得 ' + num(sim.compute * b.dataset.sell) : Math.ceil(sim.ship.t) + ' 秒后回来'; b.parentNode.disabled = !sim.ship.here || sim.compute < 4; });
@@ -362,12 +377,15 @@ $('panel').onclick = e => {
   if (a === 'sell') sim.sell(+id);
   if (a === 'buy') sim.buy(id);
   if (a === 'job') sim.setJob(id, +d);
+  if (a === 'skip') return begin(skipped());
   if (a === 'sound') sound = !sound;
   if (a === 'speed') speed = speed === 1 ? 3 : 1;
-  if (a === 'reset') { if (resetT) { clearTimeout(resetT); resetT = null; begin(null); return; } resetT = setTimeout(() => { resetT = null; drawPanel(); }, 3000); }
+  if (a === 'reset') { if (resetT) { clearTimeout(resetT); resetT = null; begin({ field: true }); return; } resetT = setTimeout(() => { resetT = null; drawPanel(); }, 3000); }
   drawPanel(); hud();
 };
 function hud() {
+  if (field) { fieldHud(); return; }
+  $('side').hidden = $('tray').hidden = $('pWrap').hidden = $('nR').hidden = $('cWrap').hidden = false;
   $('nC').textContent = num(sim.compute); $('nR').textContent = sim.income ? `每秒产 ${sim.income < 100 ? sim.income.toFixed(1) : num(sim.income)}` : '';
   $('mWrap').hidden = !(sim.money || sim.stat.sold); $('nM').textContent = num(sim.money);
   const pc = sim.covered / sim.total; $('nP').textContent = `种满 ${pc < 1 ? (pc * 100).toFixed(pc < .1 ? 1 : 0) : 100}%`; $('arc').setAttribute('stroke-dasharray', `${pc * 50.3} 60`);
@@ -379,6 +397,7 @@ function hud() {
 }
 let tipKey = '';
 function hint() {
+  if (field) { fieldHint(); return; }
   hover = playing && mouse && !ptr.size && !eye.look ? tileAt(mouse.x, mouse.y) : -1; const tip = $('tip');
   if (hover < 0) { tip.hidden = true; ring.visible = false; tipKey = ''; return; }
   const k = [hover, tool, sim.version, sim.compute >= (SPECIES[tool] ? sim.cost(tool) : 0)].join();
@@ -420,15 +439,122 @@ function events() {
 function ending() {
   playing = false; $('hud').hidden = true; $('cover').hidden = false; $('cvT').textContent = '整颗星球都亮了';
   $('cvP').textContent = `用了 ${clock(sim.time)}，你和小芽种了 ${sim.stat.planted} 棵，一共收了 ${num(sim.stat.collected)} 算力。`;
-  $('cvB').innerHTML = '<button id="b1">接着逛逛</button><button id="b2" class="alt">从头再来</button>'; $('b1').onclick = () => begin(sim.save()); $('b2').onclick = () => begin(null);
+  $('cvB').innerHTML = '<button id="b1">接着逛逛</button><button id="b2" class="alt">从头再来</button>'; $('b1').onclick = () => begin(sim.save()); $('b2').onclick = () => begin({ field: true });
+}
+
+// ---------- 开头那块地：画面和操作（规则在 field.js） ----------
+const spotAt = O.spots.map((s, i) => { const up = V(s.p), base = place[O.PLOTS[s.plot]].q; return { up, at: up.clone().multiplyScalar(surf(s.p)), q: new T3.Quaternion().setFromUnitVectors(V(tiles[O.PLOTS[s.plot]].p), up).multiply(base).multiply(new T3.Quaternion().setFromAxisAngle(Y, i * 2.4)) }; });
+const soilGeo = (() => {
+  const clod = c => Array.from({ length: 5 }, (_, k) => [new T3.DodecahedronGeometry(1), c, M(Math.sin(k * 1.9) * .3, .06, Math.cos(k * 1.9) * .3, .2 - k * .02, .12, .17, k, k)]);
+  const bed = (c, d) => [[ball, c, M(0, 0, 0, .62, .13, .62)], ...Array.from({ length: 7 }, (_, k) => [bead, d, M(Math.sin(k * .9) * .42, .08, Math.cos(k * .9) * .42, .15, .1, .15)])];
+  return { raw: merge([[ball, '#96654f', M(0, -.03, 0, .6, .09, .6)], ...clod('#c39079'), [cone, '#9aa04e', M(.24, .16, -.2, .04, .34, .04, 0, 0, -.3)], [cone, '#9aa04e', M(.16, .14, -.26, .04, .28, .04, 0, 0, .2)]]), dry: merge(bed('#8a5a44', '#9c6a52')), wet: merge(bed('#5a3a33', '#6a463c')) };
+})();
+const cropGeo = {
+  2: merge([[bead, '#ffe9a8', M(0, .15, 0, .07, .07, .07)], [bead, '#ffe9a8', M(.13, .13, .06, .05, .05, .05)]]),
+  3: merge([[tube, '#6bbf5c', M(0, .2, 0, .03, .2, .03)], [bead, '#7fd36a', M(.1, .32, 0, .13, .04, .07, 0, 0, .4)], [bead, '#7fd36a', M(-.1, .32, 0, .13, .04, .07, 0, 0, -.4)]]),
+  4: merge([[tube, '#8fae58', M(0, .3, 0, .035, .42, .035)], [bead, '#a5b862', M(.15, .3, 0, .18, .04, .09, 0, 0, -.45)], [bead, '#a5b862', M(-.15, .36, 0, .18, .04, .09, 0, 0, .45)], [ball, '#c9b27a', M(0, .54, 0, .08, .11, .08)]]),
+  5: merge([[tube, '#4fa850', M(0, .38, 0, .04, .6, .04)], [bead, '#5fc05c', M(.18, .34, 0, .21, .045, .1, 0, 0, .4)], [bead, '#5fc05c', M(-.18, .42, 0, .21, .045, .1, 0, 0, -.4)], [ball, '#ff9aa6', M(0, .74, 0, .13, .18, .13)]]),
+  6: merge([[flowerGeo[0], '#fff', M(0, .05, 0, 1.25)]].map(([g, , m]) => { const c = g.attributes.color, k = []; for (let i = 0; i < c.count; i++) k.push('#' + new T3.Color(c.getX(i), c.getY(i), c.getZ(i)).getHexString()); let n = 0; return [g, '#fff', m, () => k[n++]]; })),
+};
+const patch = new T3.Group(); patch.visible = false; scene.add(patch);
+const beadMat = { water: new T3.MeshBasicMaterial({ color: 0x6cc4ff }), harvest: new T3.MeshBasicMaterial({ color: 0xfff4a8 }) };
+const crops = spotAt.map(o => {
+  const g = new T3.Group(), soil = new T3.Mesh(soilGeo.raw, paintMat), plant = new T3.Mesh(cropGeo[2], paintMat), sign = new T3.Mesh(ball, beadMat.water);
+  soil.receiveShadow = plant.castShadow = plant.receiveShadow = soil.castShadow = true; g.add(soil, plant, sign); g.position.copy(o.at); g.quaternion.copy(o.q); patch.add(g); return { g, soil, plant, sign, last: -1, t: 1 };
+});
+{ // 两块地之间的木板桥
+  const a = V(tiles[O.PLOTS[0]].p), b = V(tiles[O.PLOTS[1]].p), up = a.clone().add(b).normalize(), z = b.clone().sub(a).addScaledVector(up, -b.clone().sub(a).dot(up)).normalize();
+  const m = solid([-1, 0, 1].map(k => [box, k ? '#c08a55' : '#d09a63', M(k * .1, .012, 0, .092, .02, .34)])); m.position.copy(up).multiplyScalar(R + .045); m.quaternion.setFromRotationMatrix(new T3.Matrix4().makeBasis(new T3.Vector3().crossVectors(up, z), up, z)); patch.add(m);
+}
+const pal = new T3.Mesh(botGeo.collect, paintMat); pal.castShadow = true; pal.visible = false; scene.add(pal);
+let sayT = 0, idle = 0, overSpot = -1, merged = false;
+function openField(save) {
+  field = new O.Field(save); patch.visible = pal.visible = true; patch.scale.setScalar(1); leave = 0; merged = false; idle = 0; pal.set = hero.set = 0; crops.forEach(c => { c.last = -1; c.g.scale.setScalar(.27); });
+  eye.F = field.hero.p.slice(); const away = v.add(tiles[O.PLOTS[1]].p, tiles[START].p, -1); eye.T = v.norm(v.add(away, eye.F, -v.dot(away, eye.F))); eye.sunT = eye.T.slice();
+  eye.s = .8; eye.sw = S0; eye.fz = 1; eye.z = .5; eye.zw = 0; eye.pitch = .72; $('line').textContent = ''; $('chips')._h = '';
+}
+function closeField() { field = null; leave = 0; patch.visible = pal.visible = false; $('talk').hidden = true; $('cap').style.opacity = 0; for (const k in hero.tools) hero.tools[k].visible = false; }
+const landed = () => ({ fromField: { plots: O.PLOTS, compute: Math.min(40, Math.floor(field.compute)), time: field.time, hp: field.hero.p, bp: field.bot.p } });
+function skipped() { const f = new O.Field(); return { fromField: { plots: O.PLOTS, compute: 0, time: 0, hp: f.hero.p, bp: f.bot.p } }; }
+const nearJob = () => { let b = -1, d = .42; O.spots.forEach((s, i) => { if (!field.need(i)) return; const x = O.dist(field.hero.p, s.p); if (x < d) { d = x; b = i; } }); return b; };
+function groundAt(x, y) { ray.setFromCamera(new T3.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam); const h = ray.ray.intersectSphere(new T3.Sphere(new T3.Vector3(), R + .055), new T3.Vector3()); return h ? h.normalize().toArray() : null; }
+function fieldClick(x, y) {
+  const p = groundAt(x, y); if (!p || leave) return; const i = field.find(p);
+  if (i >= 0 && field.need(i)) { field.order({ i }); beep('tap', 520, .05); return; }
+  if (i >= 0 && !O.spots[i].plot) { toast({ 3: '正在发芽', 5: '快开了' }[field.s[i]] || ''); return; }
+  if (field.allowed(p)) field.order({ p }); else toast('先把脚下这块地种好');
+}
+function fieldHint() {
+  const tip = $('tip'); ring.visible = false; overSpot = -1; tip.hidden = true; if (!playing || leave || !mouse || ptr.size) return;
+  const p = groundAt(mouse.x, mouse.y), i = p ? field.find(p) : -1; if (i < 0) return;
+  const w = field.need(i); overSpot = i; tip.textContent = w ? O.WORK[w][0] : O.spots[i].plot ? '一整块荒地' : '在长了'; tip.hidden = false; tip.style.transform = `translate(${Math.min(mouse.x + 18, innerWidth - 120)}px,${mouse.y + 18}px)`;
+}
+function fieldMarks() {
+  const add = (o, k) => marks.setMatrixAt(marks.count++, mm.compose(o.at, o.q, ms.setScalar(k)));
+  for (const o of field.hero.q) if (o.i >= 0 && marks.count < 20) add(spotAt[o.i], .4); if (overSpot >= 0 && !leave) add(spotAt[overSpot], .44);
+}
+function fieldHud() {
+  $('side').hidden = !!leave; html($('side'), `<button data-p="menu" class="${panel ? 'on' : ''}">${ICON.menu}菜单</button>`);
+  $('tray').hidden = $('pWrap').hidden = $('nR').hidden = true; $('mWrap').hidden = true; $('cWrap').hidden = !field.harvested; $('nC').textContent = num(field.compute);
+  const g = leave ? '' : field.goal(); $('goal').hidden = !g; $('goalT').textContent = g;
+  const l = leave ? [] : field.lessons(); html($('chips'), field.canHand() && !leave ? '<button data-h="1">这块交给你</button>' : l.map(w => `<button data-w="${w}">教它${O.WORK[w][0]}<small>${field.price()} 算力</small></button>`).join(''));
+}
+$('chips').onclick = e => { const b = e.target.closest('button'); if (!b || !field) return; if (b.dataset.h) field.hand(); else field.teach(b.dataset.w); fieldHud(); canvas.focus({ preventScroll: true }); };
+function fieldTick(dt) {
+  const f = field, h = f.hero;
+  for (const e of f.ev.splice(0)) {
+    const o = e.i >= 0 ? spotAt[e.i] : null, near = e.who === 'hero';
+    if (o && WORKFX[e.t]) WORKFX[e.t](o, near);
+    if (e.t === 'say') { $('line').textContent = e.x; sayT = 4.2; beep('say', 740, .08, 'triangle', .04, 1.2); }
+    if (e.t === 'learn') { tune('res', [523, 659, 784]); burstAt({ at: pal.position, up: V(f.bot.p), q: pal.quaternion }, 18, '#8ff0a8', 1.2, false, S0); }
+    if (e.t === 'hand') tune('hand', [392, 523, 659]);
+    if (e.t === 'done') { leave = .001; panel = null; $('panel').hidden = true; h.q.length = 0; h.walking = false; h.doing = null; tune('win', [392, 494, 587, 784]); }
+  }
+  if ((sayT -= dt) < 0) $('line').textContent = '';
+  Object.assign(sim.hero, { p: h.p, f: h.f, walking: h.walking, act: h.act });
+  for (const k in hero.tools) hero.tools[k].visible = k === h.doing;
+  // 坑和苗
+  crops.forEach((c, i) => {
+    const s = f.s[i]; if (c.last !== s) { if (c.last >= 0) c.t = 0; c.last = s; c.soil.geometry = s === 0 ? soilGeo.raw : s === 3 || s === 5 || s === 6 ? soilGeo.wet : soilGeo.dry; c.plant.visible = s > 1; if (s > 1) c.plant.geometry = cropGeo[s]; }
+    c.t = Math.min(1, c.t + dt * 2.5); c.plant.scale.setScalar(.4 + .6 * pop(c.t)); c.plant.rotation.z = s > 2 ? .05 * Math.sin(clockT * 1.8 + i) : 0;
+    const w = f.need(i), show = !merged && (s === 4 || (s === 2 && w) || s === 6); c.sign.visible = !!show; if (show) { c.sign.material = s === 6 ? beadMat.harvest : beadMat.water; c.sign.position.y = (s === 6 ? 1.2 : s === 4 ? .95 : .5) + .06 * Math.sin(clockT * 3 + i); c.sign.scale.set(.1, s === 6 ? .1 : .13, .1); }
+  });
+  const b = f.bot, busy = !!b.doing; pose(pal, b.p, b.f, busy ? Math.abs(Math.sin(clockT * 13)) * .16 : b.walking ? Math.abs(Math.sin(clockT * 9)) * .05 : 0);
+  // 提示箭头
+  idle = h.q.length || h.walking ? 0 : idle + dt; let to = null; if (playing && !leave) { if (f.known() === 4 && !f.handed && !f.canHand()) to = spotAt[13]; else if (idle > .8 && !f.lessons().length) { const n = f.next(); if (n >= 0) to = spotAt[n]; } }
+  fieldArrow = to;
+  // 小芽头上的话和按钮
+  const q = pal.position.clone().addScaledVector(V(b.p), 1.05 * eye.s), at = screen(q), half = Math.min(200, innerWidth / 2 - 12), chips = $('chips').childElementCount;
+  $('talk').hidden = !playing || (leave > 2.5) || !($('line').textContent || chips);
+  $('talk').style.transform = `translate(${clamp(at.x, chips ? half + 12 : 140, innerWidth - (chips ? half + 12 : 140))}px,${clamp(at.y, 190, innerHeight - 30)}px)`;
+  if (leave) pullBack(dt);
+}
+let fieldArrow = null;
+const DROPS = '#8fd6ff', WORKFX = {
+  till: (o, near) => { burstAt(o, 5, '#a5715e', .8, false, S0); beep('till', 130 + Math.random() * 30, .1, 'square', near ? .03 : .012, .6); },
+  sow: (o, near) => { burstAt(o, 3, '#ffe9a8', .5, false, S0); beep('sow', 420, .07, 'triangle', near ? .05 : .02, 1.3); },
+  water: (o, near) => { burstAt(o, 9, DROPS, .8, false, S0); beep('water', 900, .16, 'sine', near ? .035 : .015, .6); },
+  harvest: (o, near) => { burstAt(o, 5, '#ffe27a', .7, near, S0); beep('col', 640 + Math.random() * 200, .12, 'sine', near ? .06 : .025, 1.4); if (near) float('+4', o.at.clone().addScaledVector(o.up, .25)); },
+};
+// 一镜到底：从脚下这块地一直拉远到整颗星球，两块地缩成两格
+function pullBack(dt) {
+  const was = leave; leave += dt; const k = clamp((leave - 2.2) / 5, 0, 1), e = k * k * (3 - 2 * k);
+  eye.s = Math.exp(lerp(Math.log(S0), 0, e)); eye.z = eye.zw = .72 * clamp((e - .45) / .55, 0, 1); eye.fz = lerp(eye.fz, 1, 1 - Math.exp(-dt * 2));
+  if (leave > 4.9 && !merged) { merged = true; for (const i of O.PLOTS) { sim.grow(i, 'flower'); burst(i, 16, '#ffc0c8', 1); } sim.recalc(); tune('merge', [523, 784]); }
+  if (merged) { for (const i of O.PLOTS) sim.age[i] = Math.min(1, sim.age[i] + dt * 1.2); crops.forEach(c => c.g.scale.multiplyScalar(Math.exp(-dt * 5))); }
+  if (was < 5.6 && leave >= 5.6) { $('cap').textContent = '你种过的那一整块地，在这颗星球上只是一格。'; $('cap').style.opacity = 1; }
+  if (was < 10.5 && leave >= 10.5) { // 接上星球玩法，镜头不断
+    const save = landed(), z = eye.z, F = eye.F, T = eye.T; closeField(); sim = new P.Sim(save); seen = -1; eye.s = eye.sw = 1; eye.z = z; eye.zw = 0; eye.F = F; eye.T = T;
+    bots.forEach(b => b.set = 0); $('tray')._h = $('side')._h = ''; hud(); store(); toast('接下来，一格一格地种满它');
+  }
 }
 
 // ---------- 每一帧 ----------
 let clockT = 0, uiT = 0, saveT = 0;
 function tick(dt) {
   clockT += dt;
-  if (playing) { walk(dt); for (let k = 0; k < speed; k++) sim.step(dt); }
-  events();
+  if (playing && !leave) { walk(dt); for (let k = 0; k < speed; k++) (field || sim).step(dt); }
+  if (field) fieldTick(dt); else events();
   if ((bagT += dt) > .35) { bagT = 0; if (bag >= 1) float('+' + num(bag), hero.position.clone().multiplyScalar(1.13)); bag = 0; }
   const h = sim.hero, sw = h.walking ? Math.sin(clockT * 13) : 0;
   pose(hero, h.p, h.f, Math.abs(sw) * .05); hero.a.rotation.x = sw * .7; hero.b.rotation.x = -sw * .7; hero.body.rotation.x = h.act > 0 ? .35 + .2 * Math.sin(clockT * 20) : 0; hero.body.scale.y = 1 + (h.walking ? 0 : .012 * Math.sin(clockT * 2.4));
@@ -444,35 +570,39 @@ function tick(dt) {
     g.leaf.forEach((l, i) => l.rotation.x = -lerp(1.42 - near * .3, .25, g.open) + (sim.awake[k] ? .05 * Math.sin(clockT * 1.6 + i) : 0)); g.core.scale.setScalar(.2 + .06 * Math.sin(clockT * 2) * (1 - g.open) + g.open * .3);
   });
   flag.visible = sim.flag >= 0; if (flag.visible) { flag.position.copy(place[sim.flag].at); flag.quaternion.copy(place[sim.flag].q); }
-  const goal = GOALS[sim.goal], ai = playing && goal && goal.at ? goal.at(sim) : -1; arrow.visible = ai >= 0;
-  if (ai >= 0) { arrow.position.copy(place[ai].at).addScaledVector(place[ai].up, (sim.fixed[ai] === 'giant' ? 4.2 : sim.fixed[ai] ? 2.9 : 1.2) + .2 * Math.sin(clockT * 4)); arrow.quaternion.copy(place[ai].q); }
-  marks.count = 0; for (const o of h.q) marks.setMatrixAt(marks.count++, mm.compose(place[o.i].at, place[o.i].q, ms.setScalar(1))); marks.instanceMatrix.needsUpdate = true;
+  const goal = GOALS[sim.goal], ai = playing && !field && goal && goal.at ? goal.at(sim) : -1; arrow.visible = ai >= 0;
+  if (ai >= 0) { arrow.position.copy(place[ai].at).addScaledVector(place[ai].up, (sim.fixed[ai] === 'giant' ? 4.2 : sim.fixed[ai] ? 2.9 : 1.2) + .2 * Math.sin(clockT * 4)); arrow.quaternion.copy(place[ai].q); arrow.scale.setScalar(1); }
+  if (field && fieldArrow) { arrow.visible = true; arrow.position.copy(fieldArrow.at).addScaledVector(fieldArrow.up, .2 + .03 * Math.sin(clockT * 4)); arrow.quaternion.copy(fieldArrow.q); arrow.scale.setScalar(.15); }
+  marks.count = 0; if (field) fieldMarks(); else for (const o of h.q) marks.setMatrixAt(marks.count++, mm.compose(place[o.i].at, place[o.i].q, ms.setScalar(1))); marks.instanceMatrix.needsUpdate = true;
   plants(clockT); paintGround(dt); moveSparks(dt); camera(dt); cam.updateMatrixWorld(); hint(); moveFloats(dt);
-  if ((uiT += dt) > .2) { uiT = 0; if (playing) { hud(); drawPanel(); } }
+  if ((uiT += dt) > .2) { uiT = 0; if (playing) { hud(); if (!field) drawPanel(); } }
   if (playing && (saveT += dt) > 8) { saveT = 0; store(); }
 }
-function store() { try { localStorage.setItem(KEY, JSON.stringify(sim.save())); } catch (e) {} }
+const state = () => field ? { ver: 1, field: field.save() } : sim.save();
+function store() { try { localStorage.setItem(KEY, JSON.stringify(state())); } catch (e) {} }
 addEventListener('pagehide', () => { if (playing) store(); });
+// save 为空：直接从星球开始；{field} ：从开头那块地开始或接着种
 function begin(save) {
-  sim = new P.Sim(save); seen = -1; tool = 'flower'; panel = null; $('panel').hidden = true; $('cover').hidden = true; $('hud').hidden = false; $('tray')._h = $('side')._h = '';
-  playing = true; eye.zw = 0; eye.free = false; eye.look = null; hero.set = 0; bots.forEach(b => b.set = 0); 
+  closeField(); const open = save && save.field;
+  sim = new P.Sim(open ? null : save); seen = -1; tool = 'flower'; panel = null; $('panel').hidden = true; $('cover').hidden = true; $('hud').hidden = false; $('tray')._h = $('side')._h = '';
+  playing = true; eye.zw = 0; eye.free = false; eye.look = null; eye.s = eye.sw = 1; eye.pitch = .72; hero.set = 0; if (open) openField(save.field === true ? null : save.field); bots.forEach(b => b.set = 0); 
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {}
-  if (!save) setTimeout(() => toast(matchMedia('(pointer:coarse)').matches ? '点地块种花，拖动转视角，双指拉远看整颗星球' : '点地块种花，WASD 走路，拖动转视角，滚轮拉远'), 1400);
+  if (!save || save.field === true) setTimeout(() => toast(matchMedia('(pointer:coarse)').matches ? field ? '点地上的土块干活，拖动转视角' : '点地块种花，拖动转视角，双指拉远看整颗星球' : field ? '点地上的土块干活，或者 WASD 走过去按住空格' : '点地块种花，WASD 走路，拖动转视角，滚轮拉远'), 1400);
   hud(); store(); canvas.focus({ preventScroll: true });
 }
 function boot(data) {
   let save = data && data.sim; if (!save) try { save = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-  if (save && (save.ver !== 1 || !save.sp || save.sp.length !== tiles.length)) save = null;
+  if (save && (save.ver !== 1 || !(save.field || (save.sp && save.sp.length === tiles.length)))) save = null;
   if (data && data.sim && save) { begin(save); return; }
-  if (save) { sim = new P.Sim(save); seen = -1; }
-  $('cvB').innerHTML = save ? '<button id="b1">接着种</button><button id="b2" class="alt">重新开始</button>' : '<button id="b2">开始种花</button>';
-  if (save) $('b1').onclick = () => begin(save); $('b2').onclick = () => begin(null);
+  if (save && !save.field) { sim = new P.Sim(save); seen = -1; }
+  $('cvB').innerHTML = (save ? '<button id="b1">接着种</button>' : '') + `<button id="b2" ${save ? 'class="alt"' : ''}>${save ? '从头开始' : '开始种地'}</button><button id="b3" class="alt">跳过开头</button>`;
+  if (save) $('b1').onclick = () => begin(save); $('b2').onclick = () => begin({ field: true }); $('b3').onclick = () => begin(skipped());
 }
 let last = performance.now(), auto = true;
 function frame(now) { if (!auto) return; requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; tick(dt); ren.render(scene, cam); }
-window.PlanetView = { get sim() { return sim; }, eye, begin, tick, draw: () => ren.render(scene, cam), stop: () => { auto = false; }, openPanel, setTool, screen, place, high };
+window.PlanetView = { get sim() { return sim; }, get field() { return field; }, get leave() { return leave; }, eye, begin, tick, draw: () => ren.render(scene, cam), stop: () => { auto = false; }, openPanel, setTool, screen, place, high, spotAt };
 const hot = window.claude && window.claude.hot;
-if (hot && hot.snapshot) hot.snapshot(() => playing ? { sim: sim.save() } : {});
+if (hot && hot.snapshot) hot.snapshot(() => playing ? { sim: state() } : {});
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 if (calm) eye.z = eye.zw;
 requestAnimationFrame(frame);
